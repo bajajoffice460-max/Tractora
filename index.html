@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tractor Agency Daily Report Tracker</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #1f2937; padding: 16px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    h1, h2, h3 { margin-top: 0; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    button { background: #166534; color: #fff; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    button.secondary { background: #334155; }
+    button.danger { background: #b91c1c; padding: 6px 10px; font-size: 12px; }
+    .top-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+    .kpi .num { font-size: 22px; font-weight: bold; color: #166534; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 9px; text-align: left; }
+    th { background: #f8fafc; }
+    .hidden { display: none; }
+    .msg { padding: 10px; border-radius: 6px; background: #dcfce7; color: #166534; margin-top: 10px; font-weight: bold; }
+    .err { padding: 10px; border-radius: 6px; background: #fee2e2; color: #b91c1c; margin-top: 10px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <h1>Tractor Agency Daily Report</h1>
+      <div>
+        <button type="button" class="secondary" id="btnStaff">Staff Form</button>
+        <button type="button" id="btnAdmin">Admin Login</button>
+      </div>
+    </div>
+
+    <!-- STAFF VIEW -->
+    <div id="staffView" class="card">
+      <h2>Staff Daily Report Submission</h2>
+      <form id="reportForm">
+        <div class="row">
+          <div>
+            <label>Date</label>
+            <input type="date" id="rDate" required />
+          </div>
+          <div>
+            <label>Staff Name</label>
+            <input type="text" id="rStaff" placeholder="Apna naam likhein" required />
+          </div>
+          <div>
+            <label>Block</label>
+            <input type="text" id="rBlock" placeholder="Block ka naam" required />
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label>Job Cards</label>
+            <input type="number" id="rJobCards" min="0" value="0" required />
+          </div>
+          <div>
+            <label>Gadi Serviced (Huwa)</label>
+            <input type="number" id="rServiced" min="0" value="0" required />
+          </div>
+          <div>
+            <label>Tractor Sale</label>
+            <input type="number" id="rSale" min="0" value="0" required />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label>Notes</label>
+          <textarea id="rNotes" rows="2" placeholder="Koi khaas update ho toh likhein"></textarea>
+        </div>
+        <div style="margin-top:14px;">
+          <button type="submit">Submit Report</button>
+        </div>
+      </form>
+      <div id="staffMsg" class="msg hidden">Report Submitted! Aapki entry save ho gayi hai.</div>
+    </div>
+
+    <!-- ADMIN LOGIN -->
+    <div id="adminLoginView" class="card hidden">
+      <h2>Admin Login</h2>
+      <p>Dashboard dekhne ke liye password daalein (default: <strong>admin123</strong>).</p>
+      <div class="row">
+        <div>
+          <input type="password" id="adminPassInput" placeholder="Admin password" />
+        </div>
+        <div>
+          <button type="button" id="btnVerifyAdmin">Login</button>
+        </div>
+      </div>
+      <div id="loginErr" style="color:#b91c1c; margin-top:8px; font-weight:bold;"></div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="adminDashView" class="hidden">
+      <div class="card">
+        <div class="top-bar">
+          <h2 style="margin:0;">Admin Summary Dashboard</h2>
+          <div>
+            <button type="button" class="secondary" id="btnExport">Export CSV</button>
+            <button type="button" class="secondary" id="btnLogout">Logout</button>
+          </div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div>Total Reports</div><div class="num" id="kReports">0</div></div>
+          <div class="kpi"><div>Total Job Cards</div><div class="num" id="kJobs">0</div></div>
+          <div class="kpi"><div>Gadi Serviced</div><div class="num" id="kServiced">0</div></div>
+          <div class="kpi"><div>Tractor Sale</div><div class="num" id="kSale">0</div></div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Filter by Date</label>
+            <input type="date" id="fDate" />
+          </div>
+          <div>
+            <label>Search Staff / Block</label>
+            <input type="text" id="fSearch" placeholder="Naam ya block search karein" />
+          </div>
+        </div>
+      </div>
+
+      <!-- CHANGE / RESET ADMIN PASSWORD -->
+      <div class="card">
+        <h3>Admin Password Settings</h3>
+        <div class="row">
+          <div>
+            <label>Current Password</label>
+            <input type="password" id="curPassInput" placeholder="Current password daalein" />
+          </div>
+          <div>
+            <label>New Password</label>
+            <input type="password" id="newPassInput" placeholder="Naya password likhein" />
+          </div>
+          <div>
+            <label>Confirm New Password</label>
+            <input type="password" id="confirmPassInput" placeholder="Naya password dobara likhein" />
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" id="btnChangePass">Update Password</button>
+          <button type="button" class="secondary" id="btnResetPass">Reset to Default (admin123)</button>
+        </div>
+        <div id="passStatus" class="hidden"></div>
+      </div>
+
+      <div class="card" style="overflow-x:auto;">
+        <h2>Submitted Entries</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Staff</th>
+              <th>Block</th>
+              <th>Job Cards</th>
+              <th>Serviced</th>
+              <th>Sale</th>
+              <th>Notes</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="reportBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "tractor_agency_reports_v1";
+      const PASS_KEY = "tractor_agency_admin_pass_v1";
+      const DEFAULT_PASS = "admin123";
+      let memoryPass = DEFAULT_PASS;
+      let memoryReports = [];
+
+      function getSavedPass() {
+        try {
+          const val = localStorage.getItem(PASS_KEY);
+          if (val && val.length > 0) {
+            memoryPass = val;
+            return val;
+          }
+          localStorage.setItem(PASS_KEY, DEFAULT_PASS);
+          return memoryPass;
+        } catch (e) {
+          return memoryPass;
+        }
+      }
+
+      function setSavedPass(newPass) {
+        memoryPass = newPass;
+        try {
+          localStorage.setItem(PASS_KEY, newPass);
+        } catch (e) {}
+      }
+
+      getSavedPass();
+
+      const rDate = document.getElementById("rDate");
+      if (rDate) {
+        rDate.value = new Date().toISOString().slice(0, 10);
+      }
+
+      function getReports() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            memoryReports = JSON.parse(raw);
+          }
+          return Array.isArray(memoryReports) ? memoryReports : [];
+        } catch (e) {
+          return Array.isArray(memoryReports) ? memoryReports : [];
+        }
+      }
+
+      function saveReports(list) {
+        memoryReports = list;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      function showPassStatus(text, isError) {
+        const box = document.getElementById("passStatus");
+        box.textContent = text;
+        box.className = isError ? "err" : "msg";
+        box.classList.remove("hidden");
+      }
+
+      function hideAll() {
+        document.getElementById("staffView").classList.add("hidden");
+        document.getElementById("adminLoginView").classList.add("hidden");
+        document.getElementById("adminDashView").classList.add("hidden");
+      }
+
+      function showStaff() {
+        hideAll();
+        document.getElementById("staffView").classList.remove("hidden");
+      }
+
+      function showAdminLogin() {
+        hideAll();
+        document.getElementById("adminLoginView").classList.remove("hidden");
+      }
+
+      function verifyAdmin() {
+        const entered = document.getElementById("adminPassInput").value;
+        const saved = getSavedPass();
+        if (entered === saved) {
+          document.getElementById("loginErr").textContent = "";
+          document.getElementById("adminPassInput").value = "";
+          document.getElementById("passStatus").classList.add("hidden");
+          hideAll();
+          document.getElementById("adminDashView").classList.remove("hidden");
+          renderTable();
+        } else {
+          document.getElementById("loginErr").textContent = "Galat password! Sahi password daalein.";
+        }
+      }
+
+      function updatePassword() {
+        const curPass = document.getElementById("curPassInput").value;
+        const newPass = document.getElementById("newPassInput").value.trim();
+        const confirmPass = document.getElementById("confirmPassInput").value.trim();
+        const saved = getSavedPass();
+
+        if (curPass !== saved) {
+          showPassStatus("Current password galat hai!", true);
+          return;
+        }
+        if (newPass.length < 4) {
+          showPassStatus("Naya password kam se kam 4 characters ka hona chahiye.", true);
+          return;
+        }
+        if (newPass !== confirmPass) {
+          showPassStatus("New password aur confirm password match nahi kar rahe hain.", true);
+          return;
+        }
+
+        setSavedPass(newPass);
+        document.getElementById("curPassInput").value = "";
+        document.getElementById("newPassInput").value = "";
+        document.getElementById("confirmPassInput").value = "";
+        showPassStatus("Password successfully update ho gaya hai! Agli baar naye password se login karein.", false);
+      }
+
+      function resetPassword() {
+        setSavedPass(DEFAULT_PASS);
+        document.getElementById("curPassInput").value = "";
+        document.getElementById("newPassInput").value = "";
+        document.getElementById("confirmPassInput").value = "";
+        showPassStatus("Password reset ho kar default (admin123) ho gaya hai.", false);
+      }
+
+      function logoutAdmin() {
+        showStaff();
+      }
+
+      function getFiltered() {
+        const d = document.getElementById("fDate").value;
+        const q = (document.getElementById("fSearch").value || "").toLowerCase().trim();
+        return getReports().filter(function (r) {
+          const matchD = !d || r.date === d;
+          const matchQ = !q ||
+            String(r.staff || "").toLowerCase().includes(q) ||
+            String(r.block || "").toLowerCase().includes(q);
+          return matchD && matchQ;
+        });
+      }
+
+      function renderTable() {
+        const list = getFiltered();
+        document.getElementById("kReports").textContent = list.length;
+        document.getElementById("kJobs").textContent = list.reduce(function (s, r) { return s + Number(r.jobCards || 0); }, 0);
+        document.getElementById("kServiced").textContent = list.reduce(function (s, r) { return s + Number(r.serviced || 0); }, 0);
+        document.getElementById("kSale").textContent = list.reduce(function (s, r) { return s + Number(r.sale || 0); }, 0);
+
+        const tbody = document.getElementById("reportBody");
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="8">Koi report nahi mili.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list.map(function (r) {
+          return (
+            "<tr>" +
+              "<td>" + (r.date || "") + "</td>" +
+              "<td>" + (r.staff || "") + "</td>" +
+              "<td>" + (r.block || "") + "</td>" +
+              "<td>" + Number(r.jobCards || 0) + "</td>" +
+              "<td>" + Number(r.serviced || 0) + "</td>" +
+              "<td>" + Number(r.sale || 0) + "</td>" +
+              "<td>" + (r.notes || "-") + "</td>" +
+              '<td><button type="button" class="danger del-btn" data-id="' + r.id + '">Delete</button></td>' +
+            "</tr>"
+          );
+        }).join("");
+
+        tbody.querySelectorAll(".del-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const id = Number(this.getAttribute("data-id"));
+            saveReports(getReports().filter(function (item) { return item.id !== id; }));
+            renderTable();
+          });
+        });
+      }
+
+      function exportCSV() {
+        const list = getFiltered();
+        const rows = [["Date", "Staff", "Block", "Job Cards", "Serviced", "Sale", "Notes"]];
+        list.forEach(function (r) {
+          rows.push([r.date, r.staff, r.block, r.jobCards, r.serviced, r.sale, r.notes || ""]);
+        });
+        const csv = rows.map(function (row) {
+          return row.map(function (v) {
+            return '"' + String(v).replace(/"/g, '""') + '"';
+          }).join(",");
+        }).join("\r\n");
+
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "tractor_agency_reports.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById("btnStaff").addEventListener("click", showStaff);
+      document.getElementById("btnAdmin").addEventListener("click", showAdminLogin);
+      document.getElementById("btnVerifyAdmin").addEventListener("click", verifyAdmin);
+      document.getElementById("btnChangePass").addEventListener("click", updatePassword);
+      document.getElementById("btnResetPass").addEventListener("click", resetPassword);
+      document.getElementById("btnLogout").addEventListener("click", logoutAdmin);
+      document.getElementById("btnExport").addEventListener("click", exportCSV);
+      document.getElementById("fDate").addEventListener("change", renderTable);
+      document.getElementById("fSearch").addEventListener("input", renderTable);
+
+      document.getElementById("reportForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const reports = getReports();
+        reports.unshift({
+          id: Date.now(),
+          date: document.getElementById("rDate").value,
+          staff: document.getElementById("rStaff").value.trim(),
+          block: document.getElementById("rBlock").value.trim(),
+          jobCards: Number(document.getElementById("rJobCards").value || 0),
+          serviced: Number(document.getElementById("rServiced").value || 0),
+          sale: Number(document.getElementById("rSale").value || 0),
+          notes: document.getElementById("rNotes").value.trim()
+        });
+        saveReports(reports);
+        this.reset();
+        document.getElementById("rDate").value = new Date().toISOString().slice(0, 10);
+        document.getElementById("rJobCards").value = 0;
+        document.getElementById("rServiced").value = 0;
+        document.getElementById("rSale").value = 0;
+        const msg = document.getElementById("staffMsg");
+        msg.classList.remove("hidden");
+        setTimeout(function () {
+          msg.classList.add("hidden");
+        }, 3500);
+      });
+
+      if (window.location.hash === "#submit") {
+        showStaff();
+      }
+    })();
+  </script>
+</body>
+</html>
